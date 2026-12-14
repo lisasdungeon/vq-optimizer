@@ -1,0 +1,220 @@
+<div class="vq-hub">
+  <header class="vq-hero">
+    <div class="vq-meter">
+      <p class="vq-meter-label">FPS</p>
+      <p class="vq-meter-value">{{summary.fpsLabel}}</p>
+      <p class="vq-meter-note">{{summary.fpsNote}}</p>
+    </div>
+    <div class="vq-meter">
+      <p class="vq-meter-label">Frame</p>
+      <p class="vq-meter-value">{{summary.frameLabel}}</p>
+      <p class="vq-meter-note">{{sample.fps.frameMinMs}} to {{sample.fps.frameMaxMs}} ms</p>
+    </div>
+    <div class="vq-meter">
+      <p class="vq-meter-label">Jitter</p>
+      <p class="vq-meter-value">{{summary.jitterLabel}}</p>
+      <p class="vq-meter-note">{{summary.jitterNote}}</p>
+    </div>
+    <div class="vq-meter">
+      <p class="vq-meter-label">1% low</p>
+      <p class="vq-meter-value">{{summary.lowLabel}}</p>
+      <p class="vq-meter-note">{{sample.fps.spikes}} spikes / {{sample.fps.samples}} frames</p>
+    </div>
+    <div class="vq-meter">
+      <p class="vq-meter-label">Ping</p>
+      <p class="vq-meter-value">{{summary.pingLabel}}</p>
+      <p class="vq-meter-note">{{summary.pingNote}}</p>
+    </div>
+    <div class="vq-meter">
+      <p class="vq-meter-label">Heap</p>
+      <p class="vq-meter-value">{{#if sample.heap.available}}{{sample.heap.usedMb}} MB{{else}}n/a{{/if}}</p>
+      <p class="vq-meter-note">{{summary.heapLabel}}</p>
+    </div>
+    <div class="vq-meter">
+      <p class="vq-meter-label">Chat</p>
+      <p class="vq-meter-value">{{chat.count}}</p>
+      <p class="vq-meter-note">keep {{chatKeep}} until prune</p>
+    </div>
+    <div class="vq-meter">
+      <p class="vq-meter-label">To write</p>
+      <p class="vq-meter-value">{{changeCount}}</p>
+      <p class="vq-meter-note">differ from Now on {{profileLabel}}</p>
+    </div>
+  </header>
+
+  <p class="vq-lead">{{summary.sceneLabel}}. {{summary.fpsCaption}}. {{rowCount}} items in this report.{{#if hasBaseline}} {{baselineCaption}}{{/if}}</p>
+
+  <nav class="vq-actions">
+    <button type="button" data-action="applyLean"><i class="fas fa-forward"></i> Apply Lean</button>
+    <button type="button" data-action="applyBalanced"><i class="fas fa-gauge"></i> Apply Balanced</button>
+    {{#if powerUser}}
+      <button type="button" data-action="applyPower"><i class="fas fa-bolt"></i> Apply Strict</button>
+    {{/if}}
+    <button type="button" data-action="restore" {{#unless hasSnapshot}}disabled{{/unless}}><i class="fas fa-rotate-left"></i> Restore</button>
+    <button type="button" data-action="pruneChat"><i class="fas fa-broom"></i> Prune chat</button>
+    <button type="button" data-action="holdBaseline"><i class="fas fa-flag"></i> Hold baseline</button>
+    <button type="button" data-action="exportPdf"><i class="fas fa-file-pdf"></i> Export PDF</button>
+    <button type="button" data-action="refresh"><i class="fas fa-rotate"></i> Refresh</button>
+    <button type="button" data-action="askClients"><i class="fas fa-users"></i> Ask table</button>
+    <button type="button" data-action="togglePowerUser" class="{{#if powerUser}}is-on{{/if}}"><i class="fas fa-user-gear"></i> Power user {{#if powerUser}}on{{else}}off{{/if}}</button>
+  </nav>
+
+  <div class="vq-body">
+    <section class="vq-section">
+      <h2>Profiles</h2>
+      <p class="vq-blurb">Each profile is a write set. Highlighted Lean / Balanced / Strict cells differ from Now. leave means that profile does not write the key.</p>
+      <ul class="vq-plain">
+        {{#each profiles}}
+          <li><strong>{{label}}</strong>: {{text}}</li>
+        {{/each}}
+      </ul>
+      {{#if powerUser}}
+        <p class="vq-blurb">Power user is on. Apply Strict writes the Lean cuts plus max FPS 24 and chat keep 25. Row buttons write one key.</p>
+      {{/if}}
+    </section>
+
+    <section class="vq-section">
+      <h2>Live pacing</h2>
+      <p class="vq-blurb">{{summary.fpsCaption}}. Window FPS and frame time share this window. Last tick is one PIXI frame. Cap is ticker.maxFPS. When Window FPS sits at the cap, scene cost shows up in 1% low, jitter, spikes, and heap.</p>
+      <table class="vq-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Now</th>
+            <th>What it is</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Window FPS</strong></td><td>{{sample.fps.fps}}</td><td>1000 / mean elapsedMS over this window. Same clock as Frame.</td></tr>
+          <tr><td><strong>Last tick</strong></td><td>{{sample.fps.lastFps}} FPS / {{sample.fps.lastMs}} ms</td><td>One PIXI ticker.FPS / elapsedMS sample.</td></tr>
+          <tr><td><strong>Cap</strong></td><td>{{sample.fps.maxFps}}{{#if sample.fps.atCap}} (window at cap){{/if}}</td><td>ticker.maxFPS. Scene cost at cap shows in 1% low, jitter, spikes, and heap.</td></tr>
+          <tr><td><strong>1% low FPS</strong></td><td>{{sample.fps.fps1low}}</td><td>FPS of the slowest 1% of frames. Stutter shows here first.</td></tr>
+          <tr><td><strong>Frame time</strong></td><td>{{sample.fps.frameMs}} ms</td><td>Mean ticker elapsedMS. 16.7 ms is 60 FPS.</td></tr>
+          <tr><td><strong>Frame min / max</strong></td><td>{{sample.fps.frameMinMs}} / {{sample.fps.frameMaxMs}} ms</td><td>Best and worst frame in the window.</td></tr>
+          <tr><td><strong>Frame jitter</strong></td><td>{{sample.fps.jitterMs}} ms ({{sample.fps.jitterPct}}%)</td><td>Stddev of frame times. High jitter feels stuttery even when average FPS looks fine.</td></tr>
+          <tr><td><strong>Spikes</strong></td><td>{{sample.fps.spikes}}</td><td>Frames slower than 33.4 ms or twice the mean.</td></tr>
+          <tr><td><strong>Ticker deltaMS</strong></td><td>{{sample.fps.deltaMs}}</td><td>PIXI last delta in ms.</td></tr>
+          <tr><td><strong>Ping</strong></td><td>{{sample.net.latencyMs}} ms</td><td>Foundry game.time.averageLatency, one-way.</td></tr>
+          <tr><td><strong>Net jitter</strong></td><td>{{sample.net.jitterMs}} ms</td><td>Stddev of recent ping samples. {{sample.net.minMs}} to {{sample.net.maxMs}} ms.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    {{#if willChange.length}}
+      <section class="vq-section">
+        <h2>Apply {{profileLabel}} will write these (they differ from Now)</h2>
+        <ul class="vq-plain">
+          {{#each willChange}}
+            <li><strong>{{name}}</strong>: {{current}} to {{next}}</li>
+          {{/each}}
+        </ul>
+      </section>
+    {{/if}}
+
+    {{#if lastApplied.length}}
+      <section class="vq-section">
+        <h2>Last apply</h2>
+        <ul class="vq-plain">
+          {{#each lastApplied}}
+            <li>
+              <strong>{{name}}</strong>:
+              {{#if error}}{{error}}{{else}}{{from}} to {{to}}{{/if}}
+            </li>
+          {{/each}}
+        </ul>
+      </section>
+    {{/if}}
+
+    {{#if lastPrune}}
+      <section class="vq-section">
+        <h2>Last chat prune</h2>
+        <p>Deleted {{lastPrune.deleted}} messages. Kept {{lastPrune.kept}}.</p>
+      </section>
+    {{/if}}
+
+    <section class="vq-section">
+      <h2>Quantum Bridge</h2>
+      {{#if bridge.error}}<p class="vq-warn">{{bridge.error}}</p>{{/if}}
+      {{#unless bridge.seats.length}}<p>Set both seat URLs in module settings to see remote VQ.</p>{{/unless}}
+      {{#each bridge.seats}}
+        <p>{{id}}: {{#if ok}}online, in-flight {{inFlight}}{{else}}down: {{error}}{{/if}}</p>
+      {{/each}}
+    </section>
+
+    <section class="vq-section">
+      <h2>Table clients</h2>
+      <p class="vq-blurb">Apply Lean, Balanced, or Strict writes client performance settings on every connected player. Scene weather, cycle, and lights stay GM. Table profile: {{tableProfile}}.</p>
+      <table class="vq-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>FPS</th>
+            <th>Jitter</th>
+            <th>Ping</th>
+            <th>Heap</th>
+            <th>Profile</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each clients}}
+            <tr>
+              <td><strong>{{userName}}</strong>{{#if gm}} <span class="vq-tag">gm</span>{{/if}}</td>
+              <td>{{fps}}</td>
+              <td>{{jitterMs}} ms</td>
+              <td>{{ping}} ms</td>
+              <td>{{heap}} MB</td>
+              <td>{{profile}}{{#if writes}} ({{writes}}){{/if}}{{#if error}} {{error}}{{/if}}</td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{#unless clients.length}}<p>No active users.</p>{{/unless}}
+    </section>
+
+    {{#each groups}}
+      <section class="vq-section">
+        <h2>{{title}} ({{rows.length}})</h2>
+        <p class="vq-blurb">{{blurb}}</p>
+        <table class="vq-table">
+          <thead>
+            <tr>
+              <th>Setting</th>
+              <th>Now</th>
+              <th>Lean</th>
+              <th>Balanced</th>
+              {{#if @root.powerUser}}<th>Strict</th>{{/if}}
+            </tr>
+          </thead>
+          <tbody>
+            {{#each rows}}
+              <tr class="{{#if changes}}is-change{{/if}} {{#unless available}}is-missing{{/unless}}">
+                <td>
+                  <strong>{{name}}</strong>
+                  {{#if writable}}<span class="vq-tag">writes</span>{{else}}<span class="vq-tag">shows</span>{{/if}}
+                  {{#if @root.powerUser}}<span class="vq-tag">{{key}}</span>{{/if}}
+                  <p class="vq-how"><span>FPS</span> {{how}}</p>
+                  <p class="vq-how"><span>Heap</span> {{heap}}</p>
+                  {{#unless available}}<p class="vq-warn">Not on this Foundry version.</p>{{/unless}}
+                  {{#if @root.powerUser}}
+                    {{#if writable}}
+                      <p class="vq-row-actions">
+                        <button type="button" data-action="writeRow" data-key="{{key}}" data-profile="lean">Write Lean</button>
+                        <button type="button" data-action="writeRow" data-key="{{key}}" data-profile="power">Write Strict</button>
+                      </p>
+                    {{/if}}
+                  {{/if}}
+                </td>
+                <td>{{current}}</td>
+                <td class="{{#if leanChanges}}is-cell-change{{/if}}">{{lean}}</td>
+                <td class="{{#if balancedChanges}}is-cell-change{{/if}}">{{balanced}}</td>
+                {{#if @root.powerUser}}
+                  <td class="{{#if powerChanges}}is-cell-change{{/if}}">{{power}}</td>
+                {{/if}}
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </section>
+    {{/each}}
+  </div>
+</div>

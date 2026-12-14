@@ -1,0 +1,16 @@
+{
+  "VQOPT.Hub.Title": "Vortex Quantum Optimizer",
+  "VQOPT.Settings.Vq1Url.Name": "VQ seat 1 Quantum Bridge URL",
+  "VQOPT.Settings.Vq1Url.Hint": "Remote HTTP/2 bridge for vq1, including protocol and port. Example: https://vq.example.com:19876",
+  "VQOPT.Settings.Vq2Url.Name": "VQ seat 2 Quantum Bridge URL",
+  "VQOPT.Settings.Vq2Url.Hint": "Remote HTTP/2 bridge for vq2, including protocol and port. Example: https://vq.example.com:19877",
+  "VQOPT.Settings.Secret.Name": "Quantum Bridge secret",
+  "VQOPT.Settings.Secret.Hint": "Sent as x-vq-bridge-secret. Must match VQ_BRIDGE_SECRET on the remote VQ host when that env is set. GM only.",
+  "VQOPT.Settings.ChatKeep.Name": "Chat messages to keep",
+  "VQOPT.Settings.ChatKeep.Hint": "Prune chat deletes older world messages and keeps this many newest ones.",
+  "VQOPT.Menu.Name": "GM Hub",
+  "VQOPT.Menu.Label": "Open GM Hub",
+  "VQOPT.Menu.Hint": "Opens the Vortex Quantum optimizer hub.",
+  "VQOPT.Settings.PowerUser.Name": "Power user",
+  "VQOPT.Settings.PowerUser.Hint": "Shows Apply Strict, the Strict column, raw keys, and per-row writes in the GM Hub. Strict is the tightest GPU budget: 24 FPS cap."
+}
