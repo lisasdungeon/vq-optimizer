@@ -1,6 +1,6 @@
 # Vortex Quantum
 
-Foundry VTT 14 module for RNK Vortex Quantum. GM Hub optimizer for the table,
+Foundry VTT 14 module from Lisa's Dungeon. GM Hub optimizer for the table,
 plus a Quantum Bridge client for both remote VQ seats.
 
 This public GitHub drop is a temporary install path.
@@ -10,7 +10,7 @@ This public GitHub drop is a temporary install path.
 In Foundry: Add-on Modules → Install Module → Manifest URL:
 
 ```
-https://github.com/RNK-Enterprise/vq-optimizer/releases/latest/download/module.json
+https://github.com/lisasdungeon/vq-optimizer/releases/latest/download/module.json
 ```
 
 Enable **Vortex Quantum** in the world. The folder name must stay `vq-optimizer`.
@@ -47,4 +47,4 @@ Power user is the hub toggle that reveals Apply Strict.
 
 ## License
 
-RNK Enterprise proprietary. See `LICENSE`.
+Lisa's Dungeon proprietary. See `LICENSE`.

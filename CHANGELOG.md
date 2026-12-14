@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- Lisa's Dungeon GitHub host. Foundry manifest and download URLs point at lisasdungeon/vq-optimizer.
+
 ## 1.2.2
 
 - Public GitHub release with Foundry manifest and download URLs.

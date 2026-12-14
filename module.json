@@ -1,12 +1,15 @@
 {
   "id": "vq-optimizer",
   "title": "Vortex Quantum",
-  "description": "Foundry API for RNK Vortex Quantum. GM Hub optimizer plus Quantum Bridge client for both VQ seats (/quantum-bridge/process, /status, /components).",
-  "version": "1.2.2",
+  "description": "Foundry GM Hub optimizer and Quantum Bridge client for Vortex Quantum seats (/quantum-bridge/process, /status, /components).",
+  "version": "1.2.3",
   "authors": [
     {
-      "name": "RNK Enterprise",
-      "url": "https://github.com/RNK-Enterprise"
+      "name": "Lisa's Dungeon",
+      "url": "https://github.com/lisasdungeon",
+      "discord": "MystryssLysa",
+      "email": "Lisasdungeon@gmail.com",
+      "patreon": "https://patreon.com/LisasDungeon"
     }
   ],
   "compatibility": {
@@ -29,9 +32,9 @@
   "socket": true,
   "license": "LICENSE",
   "readme": "README.md",
-  "bugs": "https://github.com/RNK-Enterprise/vq-optimizer/issues",
-  "changelog": "https://github.com/RNK-Enterprise/vq-optimizer/blob/main/CHANGELOG.md",
-  "url": "https://github.com/RNK-Enterprise/vq-optimizer",
-  "manifest": "https://github.com/RNK-Enterprise/vq-optimizer/releases/latest/download/module.json",
-  "download": "https://github.com/RNK-Enterprise/vq-optimizer/releases/latest/download/module.zip"
+  "bugs": "https://github.com/lisasdungeon/vq-optimizer/issues",
+  "changelog": "https://github.com/lisasdungeon/vq-optimizer/blob/main/CHANGELOG.md",
+  "url": "https://github.com/lisasdungeon/vq-optimizer",
+  "manifest": "https://github.com/lisasdungeon/vq-optimizer/releases/latest/download/module.json",
+  "download": "https://github.com/lisasdungeon/vq-optimizer/releases/latest/download/module.zip"
 }
