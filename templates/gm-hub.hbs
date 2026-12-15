@@ -69,7 +69,7 @@
         {{/each}}
       </ul>
       {{#if powerUser}}
-        <p class="vq-blurb">Power user is on. Apply Strict writes the Lean cuts plus max FPS 24 and chat keep 25. Row buttons write one key.</p>
+        <p class="vq-blurb">Power user is on. Apply Strict writes the seat Strict set. Row buttons write one key from that set.</p>
       {{/if}}
     </section>
 
@@ -135,7 +135,7 @@
     <section class="vq-section">
       <h2>Quantum Bridge</h2>
       {{#if bridge.error}}<p class="vq-warn">{{bridge.error}}</p>{{/if}}
-      {{#unless bridge.seats.length}}<p>Set both seat URLs in module settings to see remote VQ.</p>{{/unless}}
+      {{#unless bridge.seats.length}}<p>Set both seat URLs in module settings. Inspect and Apply need a live VQ seat.</p>{{/unless}}
       {{#each bridge.seats}}
         <p>{{id}}: {{#if ok}}online, in-flight {{inFlight}}{{else}}down: {{error}}{{/if}}</p>
       {{/each}}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4
+
+- Lean / Balanced / Strict write-set lives on Vortex Quantum seats as `foundry.table-class.v1` (`foundry-table` organ). Hub inspect and Apply POST `/quantum-bridge/process`. Face keeps measure, Foundry writes, table push, and the PDF.
+- Apply no longer uses a local class table. Players and late joiners receive the seat class targets (`tableWrites`), not the GM client's leftover diffs.
+
 ## 1.2.3
 
 - Lisa's Dungeon GitHub host. Foundry manifest and download URLs point at lisasdungeon/vq-optimizer.

@@ -2,7 +2,7 @@
   "id": "vq-optimizer",
   "title": "Vortex Quantum",
   "description": "Foundry GM Hub optimizer and Quantum Bridge client for Vortex Quantum seats (/quantum-bridge/process, /status, /components).",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "authors": [
     {
       "name": "Lisa's Dungeon",

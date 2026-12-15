@@ -4,7 +4,7 @@
  */
 
 import { collectSample, resetFrameWindow } from './sample.js';
-import { applyProfile, applySnapshot, profileLabel, readSnapshot } from './settings-impact.js';
+import { applyWrites, applySnapshot, profileLabel, readSnapshot } from './settings-impact.js';
 
 export const SOCKET = 'module.vq-optimizer';
 const MODULE_ID = 'vq-optimizer';
@@ -73,12 +73,28 @@ export function emitSample(extra = {}) {
     return sample;
 }
 
-export async function applyFromTable(profile) {
+function readStoredWrites() {
+    try {
+        const raw = game.settings.get(MODULE_ID, 'tableWrites');
+        if (!raw) return [];
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+export async function applyFromTable(profile, writes) {
     if (!PROFILES.has(profile)) return [];
+    const list = Array.isArray(writes) && writes.length ? writes : readStoredWrites();
+    if (!list.length) {
+        emitSample({ applied: { profile, count: 0, error: 'no seat writes' } });
+        return [];
+    }
     try {
         localSnapshot = localSnapshot || readStoredSnapshot() || readSnapshot({ groups: ['client'] });
         await writeStoredSnapshot(localSnapshot);
-        const applied = await applyProfile(profile, { groups: ['client'] });
+        const applied = await applyWrites(list, { groups: ['client'] });
         resetFrameWindow('apply');
         emitSample({ applied: { profile, count: applied.length } });
         ui.notifications?.info(`Vortex Quantum applied ${profileLabel(profile)} on this client (${applied.length} writes).`);
@@ -112,7 +128,7 @@ export function handleSocket(payload) {
         return;
     }
     if (payload.type === 'apply-profile' && PROFILES.has(payload.profile) && senderIsGM(payload)) {
-        void applyFromTable(payload.profile);
+        void applyFromTable(payload.profile, payload.writes);
         return;
     }
     if (payload.type === 'restore-table' && senderIsGM(payload)) {
@@ -134,16 +150,19 @@ function askSamplesSoon() {
     }, 3000);
 }
 
-export async function pushProfile(profile) {
+export async function pushProfile(profile, writes = []) {
     if (!game.user?.isGM || !PROFILES.has(profile)) return;
+    const list = Array.isArray(writes) ? writes : [];
     await game.settings.set(MODULE_ID, 'tableProfile', profile);
-    game.socket.emit(SOCKET, envelope('apply-profile', { profile }));
+    await game.settings.set(MODULE_ID, 'tableWrites', JSON.stringify(list));
+    game.socket.emit(SOCKET, envelope('apply-profile', { profile, writes: list }));
     askSamplesSoon();
 }
 
 export async function pushRestore() {
     if (!game.user?.isGM) return;
     await game.settings.set(MODULE_ID, 'tableProfile', '');
+    await game.settings.set(MODULE_ID, 'tableWrites', '');
     game.socket.emit(SOCKET, envelope('restore-table'));
     askSamplesSoon();
 }

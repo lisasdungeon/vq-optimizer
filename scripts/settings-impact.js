@@ -4,6 +4,7 @@
  */
 
 import { worldLoad } from './sample.js';
+import { sameValue } from './seat-plan.js';
 
 const MODULE_ID = 'vq-optimizer';
 const LIGHTS_KEY = 'scene.animatedLights';
@@ -20,21 +21,9 @@ export function profileLabel(id) {
 }
 
 export const PROFILE_GLOSS = [
-    {
-        id: 'lean',
-        label: 'Lean',
-        text: 'Cuts for weak clients. Performance Low, 30 FPS cap, animations off, chat keep 50.'
-    },
-    {
-        id: 'balanced',
-        label: 'Balanced',
-        text: 'Typical desktop. Performance Medium, 60 FPS cap, animations on, chat keep 200.'
-    },
-    {
-        id: 'power',
-        label: 'Strict',
-        text: 'Tightest GPU budget, for tables that still hitch after Lean. Same writes as Lean, 24 FPS cap, chat keep 25.'
-    }
+    { id: 'lean', label: 'Lean', text: 'Cuts for weak clients. Class targets come from the VQ seat.' },
+    { id: 'balanced', label: 'Balanced', text: 'Typical desktop. Class targets come from the VQ seat.' },
+    { id: 'power', label: 'Strict', text: 'Tightest GPU budget. Class targets come from the VQ seat.' }
 ];
 
 const onOff = (v) => (v ? 'On' : 'Off');
@@ -82,33 +71,23 @@ function getScene(path, fallback = null) {
     return { ok: true, value: foundry.utils.getProperty(scene, path) };
 }
 
-function core(key, name, how, heap, format, lean, balanced, power = lean) {
+function core(key, name, format) {
     return {
         group: 'client',
         key: `core.${key}`,
         name,
-        how,
-        heap,
         format,
-        lean,
-        balanced,
-        power,
         read: () => getCore(key),
         write: async (v) => game.settings.set('core', key, v)
     };
 }
 
-function sceneField(path, name, how, heap, format, lean, balanced, write, power = lean) {
+function sceneField(path, name, format, write = null) {
     return {
         group: 'scene',
         key: `scene.${path}`,
         name,
-        how,
-        heap,
         format,
-        lean,
-        balanced,
-        power,
         read: () => getScene(path),
         write
     };
@@ -116,48 +95,43 @@ function sceneField(path, name, how, heap, format, lean, balanced, write, power 
 
 export function catalog() {
     return [
-        core('performanceMode', 'Performance Mode', 'Master switch. Low cuts light quality, textures, and animation. Biggest FPS gain on weak clients.', 'Lower mode keeps fewer GPU buffers alive.', mode, 0, 1),
-        core('maxFPS', 'Maximum Framerate', 'Caps how many times the canvas draws per second. Lean 30, Balanced 60, Strict 24.', 'Fewer frames means fewer objects created each second.', num, 30, 60, 24),
-        core('photosensitiveMode', 'Photosensitive Mode', 'Stops strobe and flash effects that spike GPU.', 'Fewer effect loops, fewer short-lived objects.', onOff, true, false),
-        core('visionAnimation', 'Token Vision Animation', 'Off: vision updates when the token arrives, not while it moves. Saves work on every move.', 'Less per-frame vision mesh rebuild.', onOff, false, true),
-        core('lightAnimation', 'Light Source Animation', 'Off: torch/fog/wave shaders stop. Animated lights are a top FPS killer.', 'Shaders and noise textures drop out of the frame loop.', onOff, false, true),
-        core('tokenAnimation', 'Token Animation', 'Off: tokens skip move/idle animation frames.', 'Fewer sprite ticker callbacks.', onOff, false, true),
-        core('lightSoftEdges', 'Soft Light Edges', 'Off: hard light edges. Soft edges are extra blur passes.', 'Smaller light-map work.', onOff, false, true),
-        core('softShadows', 'Soft Shadows', 'Off: drops soft shadow filtering. Missing on some Foundry 14 builds.', 'Fewer shadow-map samples.', onOff, false, true),
-        core('mipmap', 'Zoomed Texture Antialiasing (mipmap)', 'On: uses mipmaps when zoomed out (cheaper). Off looks sharper and costs more.', 'Mipmaps keep GPU from sampling huge textures at distance.', mip, 'ON', 'ON'),
-        core('msaa', 'MSAA', 'Multisample anti-aliasing. Off is a large GPU save.', 'Fewer extra canvas samples per pixel.', onOff, false, false),
-        core('smaa', 'SMAA', 'Post-process anti-aliasing. Off saves a full-screen pass.', 'One less screen-sized buffer.', onOff, false, true),
-        core('pixelRatio', 'Pixel Ratio', '1.0 renders at CSS pixels. 2.0 on retina roughly quadruples fill rate.', 'Lower ratio shrinks the canvas framebuffer.', num, 1, null),
-        core('disableVideo', 'Disable Video', 'On: scene/tile videos do not decode. Video is expensive CPU and heap.', 'No video decoder buffers.', onOff, true, false),
-        core('scrollingStatusText', 'Scrolling Status Text', 'Off: no floating combat text. Saves ticker + bitmap text.', 'Fewer transient text objects.', onOff, false, true),
-        core('chatBubbles', 'Chat Bubbles', 'Off: no token speech bubbles on canvas.', 'Fewer PIXI text textures.', onOff, false, true),
-        core('chatBubblesPan', 'Pan to Chat Bubbles', 'Off: camera does not pan when bubbles appear.', 'No extra pan animations.', onOff, false, true),
-        core('vsync', 'VSync', 'Sync to display refresh. Leave unless tearing is a problem.', 'Can cap FPS to the monitor.', onOff, null, null),
-        core('tokenDragPreview', 'Token Drag Preview', 'Live drag ghost. Extra sprite while moving tokens.', 'One extra token mesh while dragging.', onOff, false, true),
-        core('leftClickRelease', 'Left-Click Release', 'Shown if present. Pointer handling, not GPU.', 'No heap change.', onOff, null, null),
+        core('performanceMode', 'Performance Mode', mode),
+        core('maxFPS', 'Maximum Framerate', num),
+        core('photosensitiveMode', 'Photosensitive Mode', onOff),
+        core('visionAnimation', 'Token Vision Animation', onOff),
+        core('lightAnimation', 'Light Source Animation', onOff),
+        core('tokenAnimation', 'Token Animation', onOff),
+        core('lightSoftEdges', 'Soft Light Edges', onOff),
+        core('softShadows', 'Soft Shadows', onOff),
+        core('mipmap', 'Zoomed Texture Antialiasing (mipmap)', mip),
+        core('msaa', 'MSAA', onOff),
+        core('smaa', 'SMAA', onOff),
+        core('pixelRatio', 'Pixel Ratio', num),
+        core('disableVideo', 'Disable Video', onOff),
+        core('scrollingStatusText', 'Scrolling Status Text', onOff),
+        core('chatBubbles', 'Chat Bubbles', onOff),
+        core('chatBubblesPan', 'Pan to Chat Bubbles', onOff),
+        core('vsync', 'VSync', onOff),
+        core('tokenDragPreview', 'Token Drag Preview', onOff),
+        core('leftClickRelease', 'Left-Click Release', onOff),
 
-        sceneField('tokenVision', 'Token Vision', 'On: LOS and fog per token. Heavy with many sighted tokens. Gameplay setting: shown, not auto-changed.', 'Vision meshes per token.', onOff, null, null, null),
-        sceneField('fog.exploration', 'Fog Exploration', 'On: fog texture grows as tokens walk. Extra texture + disk.', 'Fog texture on heap and GPU.', onOff, null, null, null),
-        sceneField('weather', 'Weather Effect', 'Weather shaders run every frame. Lean clears it.', 'Weather particle/shader objects.', empty, '', null, async (v) => canvas.scene.update({ weather: v })),
-        sceneField('padding', 'Scene Padding', 'Higher padding makes a larger canvas. Shown, not auto-changed.', 'Bigger render target.', num, null, null, null),
-        sceneField('width', 'Scene Width (px)', 'Map pixel width. Huge maps cost fill rate.', 'Larger background texture.', num, null, null, null),
-        sceneField('height', 'Scene Height (px)', 'Map pixel height. Huge maps cost fill rate.', 'Larger background texture.', num, null, null, null),
-        sceneField('environment.darknessLevel', 'Darkness Level', 'Higher darkness with vision is more LOS work.', 'Vision + lighting uniforms.', num, null, null, null),
-        sceneField('environment.darknessLevelLock', 'Darkness Lock', 'Stops time-of-day darkness changes.', 'No extra buffers.', onOff, null, null, null),
-        sceneField('environment.cycle', 'Environment Cycle', 'Animates base/dark ambience. Lean turns it off.', 'Per-frame environment uniforms.', onOff, false, null, async (v) => canvas.scene.update({ 'environment.cycle': v })),
-        sceneField('environment.globalLight.enabled', 'Global Light', 'On: whole scene lit. Can be cheaper than many lights, or extra with vision.', 'Depends on light count.', onOff, null, null, null),
-        sceneField('environment.globalLight.shadows', 'Global Light Shadows', 'Shadow strength on the scene ambience.', 'Shadow samples in the light shader.', num, null, null, null),
-        sceneField('environment.base.shadows', 'Base Ambience Shadows', 'Shadow strength at darkness 0.', 'Lighting uniforms.', num, null, null, null),
+        sceneField('tokenVision', 'Token Vision', onOff),
+        sceneField('fog.exploration', 'Fog Exploration', onOff),
+        sceneField('weather', 'Weather Effect', empty, async (v) => canvas.scene.update({ weather: v })),
+        sceneField('padding', 'Scene Padding', num),
+        sceneField('width', 'Scene Width (px)', num),
+        sceneField('height', 'Scene Height (px)', num),
+        sceneField('environment.darknessLevel', 'Darkness Level', num),
+        sceneField('environment.darknessLevelLock', 'Darkness Lock', onOff),
+        sceneField('environment.cycle', 'Environment Cycle', onOff, async (v) => canvas.scene.update({ 'environment.cycle': v })),
+        sceneField('environment.globalLight.enabled', 'Global Light', onOff),
+        sceneField('environment.globalLight.shadows', 'Global Light Shadows', num),
+        sceneField('environment.base.shadows', 'Base Ambience Shadows', num),
         {
             group: 'scene',
             key: LIGHTS_KEY,
             name: 'Animated lights',
-            how: 'Count of lights with an animation type (torch, wave, fog). Lean pauses them.',
-            heap: 'Each animated light runs a shader every frame.',
             format: num,
-            lean: 0,
-            balanced: null,
-            power: 0,
             read: () => ({ ok: Boolean(canvas?.scene), value: countAnimatedLights() }),
             write: async (v) => {
                 if (Number(v) === 0) await pauseLightAnimations();
@@ -167,16 +141,20 @@ export function catalog() {
             group: 'world',
             key: `${MODULE_ID}.chatKeep`,
             name: 'Chat keep count',
-            how: 'Prune deletes older ChatMessage documents. Big logs cost chat render FPS and heap on every client.',
-            heap: 'Each message is world data synced to every user.',
             format: num,
-            lean: 50,
-            balanced: 200,
-            power: 25,
             read: () => getMod('chatKeep'),
             write: (v) => game.settings.set(MODULE_ID, 'chatKeep', Number(v))
         }
     ];
+}
+
+export function collectNow() {
+    const keys = {};
+    for (const row of catalog()) {
+        const got = row.read();
+        if (got.ok) keys[row.key] = got.value;
+    }
+    return keys;
 }
 
 function countAnimatedLights() {
@@ -337,45 +315,48 @@ export function worldLoadRows() {
     ];
 }
 
-function inspectRow(row, profile) {
+function inspectRow(row, profile, seat) {
     const got = row.read();
     const fmt = row.format || formatUnknown;
-    const target = row[profile];
+    const target = seat ? seat[profile] : null;
     const current = got.ok ? fmt(got.value) : 'unavailable';
-    const lean = row.lean == null ? 'leave' : fmt(row.lean);
-    const balanced = row.balanced == null ? 'leave' : fmt(row.balanced);
-    const power = row.power == null ? 'leave' : fmt(row.power);
+    const lean = !seat || seat.lean == null ? 'leave' : fmt(seat.lean);
+    const balanced = !seat || seat.balanced == null ? 'leave' : fmt(seat.balanced);
+    const power = !seat || seat.power == null ? 'leave' : fmt(seat.power);
+    const writable = typeof row.write === 'function' && Boolean(seat) &&
+        (seat.lean != null || seat.balanced != null || seat.power != null);
     return {
         group: row.group,
         key: row.key,
         name: row.name,
-        how: row.how,
-        heap: row.heap,
+        how: seat?.how || row.how || 'Class target comes from the VQ seat.',
+        heap: seat?.heap || row.heap || '',
         available: got.ok,
-        writable: typeof row.write === 'function' && (row.lean != null || row.balanced != null || row.power != null),
+        writable,
         raw: got.ok ? got.value : null,
         current,
         lean,
         balanced,
         power,
         next: target == null ? 'leave' : fmt(target),
-        changes: Boolean(got.ok && target != null && got.value !== target),
-        leanChanges: Boolean(got.ok && row.lean != null && got.value !== row.lean),
-        balancedChanges: Boolean(got.ok && row.balanced != null && got.value !== row.balanced),
-        powerChanges: Boolean(got.ok && row.power != null && got.value !== row.power)
+        changes: Boolean(got.ok && writable && target != null && !sameValue(got.value, target)),
+        leanChanges: Boolean(got.ok && seat?.lean != null && !sameValue(got.value, seat.lean)),
+        balancedChanges: Boolean(got.ok && seat?.balanced != null && !sameValue(got.value, seat.balanced)),
+        powerChanges: Boolean(got.ok && seat?.power != null && !sameValue(got.value, seat.power))
     };
 }
 
-export function inspectAll(profile = 'lean') {
+export function inspectAll(profile = 'lean', plan = null) {
     const cat = catalog();
-    const settings = cat.map((row) => inspectRow(row, profile));
+    const byKey = new Map((plan?.rows || []).map((row) => [row.key, row]));
+    const settings = cat.map((row) => inspectRow(row, profile, byKey.get(row.key)));
     const known = new Set(cat.map((row) => row.key));
     const rows = [...settings, ...liveCanvasRows(), ...worldLoadRows(), ...extraCoreRows(known)];
     const groups = [
-        { id: 'writes', title: 'Optimization writes', blurb: 'Client keys also write on every connected player when you Apply. Scene and world keys stay GM.' },
+        { id: 'writes', title: 'Optimization writes', blurb: 'Client keys also write on every connected player when you Apply. Scene and world keys stay GM. Targets come from the VQ foundry-table organ.' },
         { id: 'client', title: 'Client settings', blurb: 'This Foundry client. Apply writes these here and on every connected player.' },
         { id: 'canvas', title: 'Live canvas', blurb: 'Every canvas.performance key on this Foundry, plus the renderer. Read-only.' },
-        { id: 'scene', title: 'This scene', blurb: 'Map size, vision, weather, cycle, and lights. Weather, cycle, and animated lights change on Lean.' },
+        { id: 'scene', title: 'This scene', blurb: 'Map size, vision, weather, cycle, and lights. Weather, cycle, and animated lights follow the seat class.' },
         { id: 'world', title: 'World load', blurb: 'Counts that drive FPS and heap. Chat keep is the write. The rest is the bill.' },
         { id: 'extra', title: 'Other core settings on this Foundry', blurb: 'Extra core keys whose name or hint matched a performance keyword. Shown so nothing is missed. Not auto-written.' }
     ].map((group) => {
@@ -446,46 +427,59 @@ export async function applySnapshot(snapshot) {
     return applied;
 }
 
-export async function applyRow(key, profile) {
+export async function applyWrites(writes, options = {}) {
+    const groups = options.groups ? new Set(options.groups) : null;
+    const byKey = new Map((options.plan?.rows || []).map((row) => [row.key, row]));
+    const applied = [];
+    for (const item of writes || []) {
+        const row = catalog().find((entry) => entry.key === item.key);
+        if (!row?.write) continue;
+        if (groups && !groups.has(row.group)) continue;
+        const from = row.read();
+        if (!from.ok) continue;
+        if (sameValue(from.value, item.to)) continue;
+        const seat = byKey.get(item.key);
+        const fmt = row.format || formatUnknown;
+        try {
+            await row.write(item.to);
+            applied.push({
+                key: row.key,
+                name: row.name,
+                from: fmt(from.value),
+                to: fmt(item.to),
+                how: seat?.how || '',
+                heap: seat?.heap || ''
+            });
+        } catch (error) {
+            applied.push({ key: row.key, name: row.name, error: error.message, how: seat?.how || '', heap: seat?.heap || '' });
+        }
+    }
+    return applied;
+}
+
+export async function applyRow(key, profile, plan) {
     const row = catalog().find((entry) => entry.key === key);
     if (!row?.write) throw new Error(`No write for ${key}`);
-    const target = row[profile];
+    const seat = plan?.rows?.find((entry) => entry.key === key);
+    if (!seat) throw new Error(`VQ seat has no class row for ${key}`);
+    const target = seat[profile];
     if (target == null) throw new Error(`${row.name} leaves ${profile} as-is`);
     const from = row.read();
     if (!from.ok) throw new Error(`${row.name} is unavailable on this Foundry`);
     await row.write(target);
+    const fmt = row.format || formatUnknown;
     return {
         key: row.key,
         name: row.name,
-        from: row.format(from.value),
-        to: row.format(target),
-        how: row.how,
-        heap: row.heap
+        from: fmt(from.value),
+        to: fmt(target),
+        how: seat.how,
+        heap: seat.heap
     };
 }
 
 export async function applyProfile(profile, options = {}) {
-    const groups = options.groups ? new Set(options.groups) : null;
-    const applied = [];
-    for (const row of catalog()) {
-        if (groups && !groups.has(row.group)) continue;
-        const target = row[profile];
-        if (target == null || !row.write) continue;
-        const from = row.read();
-        if (!from.ok) continue;
-        try {
-            await row.write(target);
-            applied.push({
-                key: row.key,
-                name: row.name,
-                from: row.format(from.value),
-                to: row.format(target),
-                how: row.how,
-                heap: row.heap
-            });
-        } catch (error) {
-            applied.push({ key: row.key, name: row.name, error: error.message, how: row.how, heap: row.heap });
-        }
-    }
-    return applied;
+    const plan = options.plan;
+    if (!plan?.writes) return [];
+    return applyWrites(plan.writes, options);
 }

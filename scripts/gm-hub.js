@@ -6,10 +6,11 @@ import {
     holdPacingBaseline,
     readPacingBaseline
 } from './sample.js';
-import { inspectAll, applyProfile, applySnapshot, readSnapshot, applyRow, profileLabel, PROFILE_GLOSS } from './settings-impact.js';
+import { inspectAll, applyProfile, applySnapshot, readSnapshot, applyRow, profileLabel, PROFILE_GLOSS, collectNow } from './settings-impact.js';
 import { chatStats, pruneChat } from './chat-prune.js';
 import { buildReportPdf, reportBlocks, downloadPdf } from './pdf-report.js';
 import { pushProfile, pushRestore, requestSamples, tableClientRows } from './table-sync.js';
+import { classProcessContext, classWrites, extractClassPlan } from './seat-plan.js';
 
 const MODULE_ID = 'vq-optimizer';
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -39,6 +40,7 @@ export class OptimizerGMHub extends HandlebarsApplicationMixin(ApplicationV2) {
     lastApplied = [];
     lastPrune = null;
     profile = 'lean';
+    seatPlan = null;
 
     static DEFAULT_OPTIONS = {
         id: 'vq-optimizer-gm-hub',
@@ -68,15 +70,34 @@ export class OptimizerGMHub extends HandlebarsApplicationMixin(ApplicationV2) {
         main: { template: `modules/${MODULE_ID}/templates/gm-hub.hbs`, scrollable: ['.vq-body'] }
     };
 
+    async pullClassPlan() {
+        if (this._pulling) return { plan: this.seatPlan, error: null };
+        this._pulling = true;
+        try {
+            const body = await api()?.process?.('foundry-table plan', classProcessContext(this.profile, collectNow()));
+            const plan = extractClassPlan(body);
+            if (plan) this.seatPlan = plan;
+            return { plan: this.seatPlan, error: plan ? null : 'VQ seat did not return foundry.table-class.v1' };
+        } catch (error) {
+            return { plan: this.seatPlan, error: error.message };
+        } finally {
+            this._pulling = false;
+        }
+    }
+
     async _prepareContext() {
         const sample = collectSample();
         const summary = sampleSummary(sample);
-        const inspected = inspectAll(this.profile);
+        const pulled = await this.pullClassPlan();
+        const inspected = inspectAll(this.profile, this.seatPlan);
         let bridge = { seats: [] };
         try {
             bridge = await api()?.status?.() || bridge;
         } catch (error) {
             bridge = { seats: [], error: error.message };
+        }
+        if (pulled.error) {
+            bridge = { ...bridge, error: pulled.error };
         }
         const chat = chatStats();
         let powerUser = false;
@@ -109,7 +130,7 @@ export class OptimizerGMHub extends HandlebarsApplicationMixin(ApplicationV2) {
             hasSnapshot: Boolean(this.snapshot),
             profile: this.profile,
             profileLabel: selectedLabel,
-            profiles: PROFILE_GLOSS,
+            profiles: this.seatPlan?.gloss || PROFILE_GLOSS,
             powerUser,
             hasBaseline: Boolean(readPacingBaseline()),
             baselineCaption: baselineNote(readPacingBaseline())
@@ -140,11 +161,12 @@ export class OptimizerGMHub extends HandlebarsApplicationMixin(ApplicationV2) {
 
     reportPayload(bridge = { seats: [] }) {
         const sample = collectSample();
-        const inspected = inspectAll(this.profile);
+        const inspected = inspectAll(this.profile, this.seatPlan);
         return {
             sample,
             summary: sampleSummary(sample),
             groups: inspected.groups,
+            gloss: this.seatPlan?.gloss || PROFILE_GLOSS,
             applied: this.lastApplied,
             prune: this.lastPrune,
             bridge,
@@ -179,9 +201,11 @@ export class OptimizerGMHub extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     static async onApplyPower() {
+        const gloss = this.seatPlan?.gloss?.find((entry) => entry.id === 'power')?.text
+            || 'Strict is the tightest GPU budget from the VQ seat.';
         const ok = await DialogV2.confirm({
             window: { title: 'Apply Strict' },
-            content: '<p>Strict is the tightest GPU budget: Lean writes, max FPS 24, chat keep 25. A snapshot is taken if you do not have one.</p>'
+            content: `<p>${gloss} A snapshot is taken if you do not have one.</p>`
         });
         if (!ok) return;
         await this._apply('power');
@@ -200,7 +224,7 @@ export class OptimizerGMHub extends HandlebarsApplicationMixin(ApplicationV2) {
         if (!key) return;
         this.snapshot = this.snapshot || readSnapshot();
         try {
-            const row = await applyRow(key, profile);
+            const row = await applyRow(key, profile, this.seatPlan);
             this.lastApplied = [row];
             await this.render({ force: true });
             ui.notifications?.info(`Wrote ${row.name} to ${row.to}.`);
@@ -212,14 +236,19 @@ export class OptimizerGMHub extends HandlebarsApplicationMixin(ApplicationV2) {
     async _apply(profile) {
         if (!game.user.isGM) return;
         this.profile = profile;
+        const pulled = await this.pullClassPlan();
+        if (!this.seatPlan?.writes) {
+            ui.notifications?.error(pulled.error || 'VQ seat did not return a Foundry class plan.');
+            return;
+        }
         this.snapshot = this.snapshot || readSnapshot();
-        this.lastApplied = await applyProfile(profile);
+        this.lastApplied = await applyProfile(profile, { plan: this.seatPlan });
         resetFrameWindow('apply');
         const mine = collectSample();
         if (mine.userId) {
             this._clients.set(mine.userId, { ...mine, applied: { profile, count: this.lastApplied.length } });
         }
-        await pushProfile(profile);
+        await pushProfile(profile, classWrites(this.seatPlan));
         await this.render({ force: true });
         ui.notifications?.info(`Applied ${profileLabel(profile)} here and on the table (${this.lastApplied.length} GM writes).`);
     }

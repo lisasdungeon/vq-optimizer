@@ -193,7 +193,8 @@ export function reportBlocks(report) {
             text: 'Each profile is a write set. If a profile value differs from Now, the line includes the current value. leave means that profile does not write the key.'
         }
     ];
-    for (const entry of PROFILE_GLOSS) {
+    const gloss = Array.isArray(report.gloss) && report.gloss.length ? report.gloss : PROFILE_GLOSS;
+    for (const entry of gloss) {
         blocks.push({ type: 'body', text: `${entry.label}: ${entry.text}` });
     }
     const capNote = sample.fps?.atCap ? 'at cap' : 'below cap';

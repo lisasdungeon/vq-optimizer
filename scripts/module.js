@@ -2,7 +2,8 @@ import { QuantumBridge } from './h2-client.js';
 import { collectSample, startFrameWatch, holdPacingBaseline, readPacingBaseline, sampleSummary } from './sample.js';
 import { openGMHub, OptimizerGMHub } from './gm-hub.js';
 import { pruneChat } from './chat-prune.js';
-import { inspectAll, applyProfile, applySnapshot, readSnapshot } from './settings-impact.js';
+import { inspectAll, applyProfile, applySnapshot, readSnapshot, collectNow } from './settings-impact.js';
+import { classProcessContext, extractClassPlan } from './seat-plan.js';
 import { buildReportPdf, reportBlocks, downloadPdf } from './pdf-report.js';
 import {
     handleSocket,
@@ -66,6 +67,12 @@ function registerSettings() {
         type: String,
         default: ''
     });
+    game.settings.register(MODULE_ID, 'tableWrites', {
+        scope: 'world',
+        config: false,
+        type: String,
+        default: ''
+    });
     game.settings.register(MODULE_ID, 'clientSnapshot', {
         scope: 'client',
         config: false,
@@ -90,14 +97,24 @@ function readBridgeConfig() {
     };
 }
 
+async function pullSeatPlan(bridge, profile) {
+    const body = await bridge.process('foundry-table plan', classProcessContext(profile, collectNow()));
+    const plan = extractClassPlan(body);
+    if (!plan) throw new Error('VQ seat did not return foundry.table-class.v1');
+    return plan;
+}
+
 function attachApi(bridge) {
     const api = {
         process: (query, context = {}) => bridge.process(query, context),
         status: () => bridge.status(),
         components: () => bridge.components(),
         sample: () => collectSample(),
-        inspect: (profile) => inspectAll(profile),
-        applyProfile,
+        inspect: async (profile, plan) => inspectAll(profile, plan || await pullSeatPlan(bridge, profile)),
+        applyProfile: async (profile, options = {}) => {
+            const plan = options.plan || await pullSeatPlan(bridge, profile);
+            return applyProfile(profile, { ...options, plan });
+        },
         applySnapshot,
         readSnapshot,
         pruneChat,
@@ -106,13 +123,15 @@ function attachApi(bridge) {
         requestSamples,
         openHub: () => openGMHub(),
         holdBaseline: () => holdPacingBaseline(),
-        exportReport: () => {
+        exportReport: async () => {
             const sample = collectSample();
-            const inspected = inspectAll('lean');
+            const plan = await pullSeatPlan(bridge, 'lean');
+            const inspected = inspectAll('lean', plan);
             const bytes = buildReportPdf(reportBlocks({
                 sample,
                 summary: sampleSummary(sample),
                 groups: inspected.groups,
+                gloss: plan.gloss,
                 baseline: readPacingBaseline()
             }));
             const blobName = `vq-optimizer-report-${Date.now()}.pdf`;

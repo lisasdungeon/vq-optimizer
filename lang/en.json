@@ -12,5 +12,5 @@
   "VQOPT.Menu.Label": "Open GM Hub",
   "VQOPT.Menu.Hint": "Opens the Vortex Quantum optimizer hub.",
   "VQOPT.Settings.PowerUser.Name": "Power user",
-  "VQOPT.Settings.PowerUser.Hint": "Shows Apply Strict, the Strict column, raw keys, and per-row writes in the GM Hub. Strict is the tightest GPU budget: 24 FPS cap."
+  "VQOPT.Settings.PowerUser.Hint": "Shows Apply Strict, the Strict column, raw keys, and per-row writes in the GM Hub. Strict is the tightest GPU budget from the VQ seat."
 }
